@@ -72,8 +72,15 @@ const hay = (l: Listing) =>
     .filter(Boolean).join(" ").toLowerCase();
 
 export function matches(l: Listing, p: Parsed): boolean {
-  // days: an event on one of the days; venues and stays are open, a season pass is not a "tonight" answer
-  if (p.days && (l.kind === "pass" || (l.kind === "event" && !p.days.has(beirutDay(l.starts_at))))) return false;
+  // days: an event on one of the days (a run of nights counts on every day it is on); venues and stays are open,
+  // a season pass is not a "tonight" answer
+  if (p.days) {
+    if (l.kind === "pass") return false;
+    if (l.kind === "event") {
+      const from = beirutDay(l.starts_at), to = l.ends_at ? beirutDay(l.ends_at) : from;
+      if (![...p.days].some((d) => d >= from && d <= to)) return false;
+    }
+  }
   if (p.free && !(l.tiers.some((x) => isAccess(x) && Number(x.face_price) === 0) || (!l.tiers.length && l.price_from != null && Number(l.price_from) === 0))) return false;
   if (p.maxPrice !== null) { const lp = lowestPrice(l); if (lp === null || lp > p.maxPrice) return false; }
   if (!p.words.length) return true;
