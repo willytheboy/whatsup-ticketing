@@ -36,6 +36,10 @@ export default async function ListingPage({ params, searchParams }: { params: { 
     ? isRun(l) ? fmtRange(l.starts_at, l.ends_at!, lang) : timeTbc(l.starts_at) ? fmtDate(l.starts_at, lang) : `${fmtDate(l.starts_at, lang)}, ${fmtTime(l.starts_at, lang)}`
     : t(l.kind === "stay" ? "stayLine" : l.kind === "pass" ? "passLine" : "openDaily");
   const ext = externalUrl(l);
+  // photo credit "Photo: <author> · <licence> · <source>[ · <https link to the original>]": the author is shown,
+  // and the link (Creative Commons photos shown from their host) opens the original page
+  const creditName = (l.credit ?? "").replace(/^Photo:\s*/i, "").split(" · ")[0];
+  const creditUrl = (l.credit ?? "").split(" · ").find((x) => /^https:\/\/\S+$/.test(x.trim()))?.trim() ?? null;
   const { data: stream } = features.radio && l.venues?.id ? await db.from("v_streams").select("slug,status,title").eq("venue_id", l.venues.id).order("status").limit(1).maybeSingle() : { data: null };
   const lat = l.venues?.lat, lng = l.venues?.lng;
 
@@ -47,7 +51,7 @@ export default async function ListingPage({ params, searchParams }: { params: { 
           <div className="body">
             <div style={{ fontSize: 11, opacity: 0.9 }}>{t(railKey(l.category).toLowerCase())} · {city}{isFeatured(l) ? ` · ★ ${t("featured")}` : ""}</div>
             <h1>{title}</h1>
-            <div className="sub">{when} · {venue}{l.credit ? <span style={{ opacity: 0.75 }}> · 📷 {l.credit.replace(/^Photo:\s*/i, "").split(" · ")[0]}</span> : null}</div>
+            <div className="sub">{when} · {venue}{l.credit ? <span style={{ opacity: 0.75 }}> · {creditUrl ? <a href={creditUrl} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>📷 {creditName}</a> : <>📷 {creditName}</>}</span> : null}</div>
           </div>
         </Photo>
         <BackLink className="icon start" label={t("back")} style={{ position: "absolute" }} />
