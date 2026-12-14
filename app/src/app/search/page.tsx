@@ -6,7 +6,7 @@ import { RowCard } from "@/components/Cards";
 import { useConfig } from "@/components/Config";
 import { sb } from "@/lib/supabase-browser";
 import { useLang, useT } from "@/lib/lang";
-import { LIST_SELECT, type Listing } from "@/lib/catalogue";
+import { LIST_SELECT, upcomingOr, type Listing } from "@/lib/catalogue";
 import { parseQuery, matches, searchOrder } from "@/lib/search";
 
 /** Search (brief §5.2): a town, a cuisine, a beach, or a day. Day, price and "free" words filter (lib/search.ts);
@@ -24,7 +24,7 @@ export default function SearchPage() {
     if (url !== `${location.pathname}${location.search}`) history.replaceState(history.state, "", url);
   }, [q]);
   useEffect(() => {
-    sb().from("events").select(`${LIST_SELECT},tenants!inner(slug)`).eq("tenants.slug", slug).in("status", ["live", "sold_out"]).or(`kind.neq.event,starts_at.gte.${new Date(Date.now() - 864e5).toISOString()}`).order("starts_at")
+    sb().from("events").select(`${LIST_SELECT},tenants!inner(slug)`).eq("tenants.slug", slug).in("status", ["live", "sold_out"]).or(upcomingOr()).order("starts_at")
       .then(({ data }) => setAll(((data ?? []) as unknown as Listing[]).filter((l) => (l.kind !== "stay" || features.stays) && (l.kind !== "pass" || features.passes))));
   }, [slug, features.stays, features.passes]);
   const needle = q.trim();

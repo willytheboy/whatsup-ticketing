@@ -116,7 +116,7 @@ export function TicketCard({ tk, holder, compact, rotKey, onChange }: { tk: Wall
         <div className="row" style={{ alignItems: "flex-start" }}>
           <div>
             <div className="eyebrow">{t(kind)}</div>
-            <div className="title" style={{ fontSize: 18, marginTop: 4 }}>{pick(lang, e, "title")}</div>
+            <div className="title" style={{ fontSize: 18, marginTop: 4 }}>{e ? pick(lang, e, "title") : t("listingGone")}</div>
           </div>
           <span className={`status ${status[0]}`} role="status">{status[1]}</span>
         </div>

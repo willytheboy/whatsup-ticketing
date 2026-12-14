@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Facet } from "./Band";
-import { tone, fmtDate, TZ } from "@/lib/config";
+import { tone, fmtDate, fmtRange, isRun, TZ } from "@/lib/config";
 import { t, type Lang } from "@/lib/i18n";
 import { badgeKind, fill, isFeatured, lowest, meterTone, type Listing } from "@/lib/catalogue";
 
@@ -23,7 +23,11 @@ export function Badge({ l, lang }: { l: Listing; lang: Lang }) {
 
 /** Short date line: events show the day, venues and stays say what they are. */
 export function whenLine(l: Listing, lang: Lang): string {
-  if (l.kind === "event") return fmtDate(l.starts_at, lang);
+  if (l.kind === "event") {
+    // a run of nights: "18 – 19 Dec" before it opens, "Until 23 Dec" once it is on
+    if (isRun(l)) return new Date(l.starts_at).getTime() <= Date.now() ? `${t(lang, "untilCap")} ${fmtDate(l.ends_at!, lang)}` : fmtRange(l.starts_at, l.ends_at!, lang);
+    return fmtDate(l.starts_at, lang);
+  }
   if (l.kind === "stay") return t(lang, "stayLine");
   if (l.kind === "pass") return t(lang, "passLine");
   return t(lang, "openDaily");

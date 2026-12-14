@@ -47,6 +47,18 @@ export const lbp = (usd: number) => "LBP " + (Math.round((FX_RATE * usd) / 1000)
 const LOC = (lang?: string) => (lang === "ar" ? "ar-LB" : "en-GB");
 export const fmtDate = (iso: string, lang?: string) =>
   new Date(iso).toLocaleDateString(LOC(lang), { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
+/** "18 – 19 Dec", "26 Dec – 6 Jan" (Beirut dates). */
+export const fmtRange = (a: string, b: string, lang?: string) => {
+  const o = { day: "numeric", month: "short", timeZone: TZ } as const;
+  const sameMonth = new Date(a).toLocaleDateString("en-CA", { month: "2-digit", timeZone: TZ }) === new Date(b).toLocaleDateString("en-CA", { month: "2-digit", timeZone: TZ });
+  const left = sameMonth ? new Date(a).toLocaleDateString(LOC(lang), { day: "numeric", timeZone: TZ }) : new Date(a).toLocaleDateString(LOC(lang), o);
+  return `${left} – ${new Date(b).toLocaleDateString(LOC(lang), o)}`;
+};
+const beirutYmd = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ });
+/** An event that ends on a later Beirut day than it starts: a run of nights, a festival, a village. */
+export const isRun = (e: { starts_at: string; ends_at?: string | null }) => !!e.ends_at && beirutYmd(e.ends_at) > beirutYmd(e.starts_at);
+/** Start time not announced yet: entered as local midnight, shown as a date only. */
+export const timeTbc = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ }) === "00:00";
 export const fmtTime = (iso: string, lang?: string) => new Date(iso).toLocaleTimeString(LOC(lang), { hour: "2-digit", minute: "2-digit", timeZone: TZ });
 export const fmtDateTime = (iso: string, lang?: string) =>
   new Date(iso).toLocaleString(LOC(lang), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ });

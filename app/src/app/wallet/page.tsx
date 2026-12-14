@@ -53,7 +53,7 @@ export default function Wallet() {
   const all = rows ?? [];
   const passes = all.filter((r) => kindOf(r) === "pass" && (!r.valid_until || new Date(r.valid_until) > new Date()));
   // by date, then entries before the services that go with them (access first, v6)
-  const upcoming = all.filter((r) => !passes.includes(r) && !isPast(r) && ["valid", "reserved", "resale", "scanned"].includes(r.state)).sort((a, b) => (new Date(a.events?.starts_at ?? 0).getTime() - new Date(b.events?.starts_at ?? 0).getTime()) || ((a.events?.id ?? "").localeCompare(b.events?.id ?? "")) || (Number(isService(a)) - Number(isService(b))));
+  const upcoming = all.filter((r) => !passes.includes(r) && !!r.events && !isPast(r) && ["valid", "reserved", "resale", "scanned"].includes(r.state)).sort((a, b) => (new Date(a.events?.starts_at ?? 0).getTime() - new Date(b.events?.starts_at ?? 0).getTime()) || ((a.events?.id ?? "").localeCompare(b.events?.id ?? "")) || (Number(isService(a)) - Number(isService(b))));
   const past = all.filter((r) => !passes.includes(r) && !upcoming.includes(r));
 
   return (

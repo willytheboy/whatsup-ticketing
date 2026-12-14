@@ -18,19 +18,31 @@ export type Venue = { id?: string; name: string; name_ar: string | null; city: s
 export type Listing = {
   id: string; slug: string; title: string; title_ar: string | null; description?: string | null; description_ar?: string | null;
   category: string; kind: "event" | "venue" | "stay" | "pass"; starts_at: string; ends_at?: string | null; doors_at?: string | null; status: string;
-  featured_until: string | null; cover_url: string | null; credit?: string | null; deals: Deal[]; addon_options?: AddonOption[]; pinned?: string | null; pinned_ar?: string | null;
+  featured_until: string | null; cover_url: string | null; credit?: string | null;
+  /** Link-out listings (v0.9.2): an event WhatsUp lists but does not sell. No tiers; the organiser's own ticket page and its lowest price. */
+  ticket_url?: string | null; price_from?: number | null; deals: Deal[]; addon_options?: AddonOption[]; pinned?: string | null; pinned_ar?: string | null;
   venues: Venue | null; organisers?: { id: string; name: string; name_ar: string | null; plan?: string } | null;
   tiers: Tier[]; tables_vip?: Table[];
 };
 
 export const LIST_SELECT =
-  "id,slug,title,title_ar,category,kind,starts_at,ends_at,doors_at,status,featured_until,cover_url,credit,deals,addon_options,pinned,pinned_ar,venues(id,name,name_ar,city,city_ar,address,address_ar,lat,lng),tiers(id,name,name_ar,face_price,capacity,sold,held,kind,member_free,plan_months,per_order_limit,note,sort,role,admits,requires_access,per),tables_vip(id,name,name_ar,seats,min_spend,deposit,reserved_by_order,includes_entry,packages)";
+  "id,slug,title,title_ar,category,kind,starts_at,ends_at,doors_at,status,featured_until,cover_url,credit,ticket_url,price_from,deals,addon_options,pinned,pinned_ar,venues(id,name,name_ar,city,city_ar,address,address_ar,lat,lng),tiers(id,name,name_ar,face_price,capacity,sold,held,kind,member_free,plan_months,per_order_limit,note,sort,role,admits,requires_access,per),tables_vip(id,name,name_ar,seats,min_spend,deposit,reserved_by_order,includes_entry,packages)";
 
 /** An event is over when it ends, or six hours after it starts when it has no end time (the wallet and create-order use the same rule).
     Venues, stays and passes run on their own sale dates. */
 export const eventEnd = (e: { starts_at: string; ends_at?: string | null }) => (e.ends_at ? new Date(e.ends_at).getTime() : new Date(e.starts_at).getTime() + 6 * 3600e3);
 export const isOver = (l: { kind: string; status?: string; starts_at: string; ends_at?: string | null }, now = Date.now()) =>
   l.status === "ended" || (l.kind === "event" && eventEnd(l) < now);
+
+/** PostgREST filter for what the public sees: venues, stays and passes, events that start from yesterday on,
+    and multi-night runs (a play, a festival, a Christmas village) until their last night. */
+export const upcomingOr = (now = Date.now()) =>
+  `kind.neq.event,starts_at.gte.${new Date(now - 864e5).toISOString()},ends_at.gte.${new Date(now).toISOString()}`;
+
+/** Link-out listing: sold on the organiser's own ticket page, never through WhatsUp checkout. Only https links count. */
+export const externalUrl = (l: { ticket_url?: string | null; tiers?: unknown[] }) =>
+  l.ticket_url && /^https:\/\//i.test(l.ticket_url) && !(l.tiers ?? []).length ? l.ticket_url : null;
+export const ticketHost = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
 export const isFeatured = (l: Listing, now = new Date()) => !!l.featured_until && new Date(l.featured_until) > now;
 export const left = (x: Tier) => Math.max(0, x.capacity - x.sold - x.held);
@@ -48,6 +60,10 @@ export function badgeKind(l: Listing): OfferKind {
 
 /** Lowest all-in price line for a card: "From $26", "$89 / month", "$95 / night", "Free", "Book". */
 export function lowest(l: Listing, lang: Lang): string {
+  if (externalUrl(l)) {
+    if (l.price_from == null) return t(lang, "ticketsOnline");
+    return Number(l.price_from) === 0 ? t(lang, "free") : `${t(lang, "from")} ${money(Number(l.price_from))}`;
+  }
   const primary = badgeKind(l);
   const entries = l.tiers.filter(isAccess);
   const avail = (entries.length ? entries : l.tiers).filter((x) => left(x) > 0 || x.kind === "pass");

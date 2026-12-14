@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { sbServer, sbUser } from "@/lib/supabase-server";
 import { allInKind } from "@/lib/config";
 import { getTenantSlug } from "@/lib/tenant-server";
-import { LIST_SELECT, lowest, left, isAccess, type Listing } from "@/lib/catalogue";
+import { LIST_SELECT, lowest, left, isAccess, upcomingOr, type Listing } from "@/lib/catalogue";
 /** Access first (v6): the concierge books entries; when the person names a service it adds the cheapest entrance beside it. */
 const entryFor = (l: Listing, t: Listing["tiers"][number]) => (isAccess(t) || t.requires_access === false ? null : l.tiers.filter((x) => x.kind !== "pass" && left(x) > 0 && isAccess(x)).sort((a, b) => Number(a.face_price) - Number(b.face_price))[0] ?? null);
 
@@ -16,7 +16,7 @@ const MODEL = process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-6";
 async function catalogue(): Promise<Listing[]> {
   const db = sbServer();
   const { data: tenant } = await db.from("tenants").select("id").eq("slug", getTenantSlug()).maybeSingle();
-  let q = db.from("events").select(`${LIST_SELECT},description`).in("status", ["live", "sold_out"]).or(`kind.neq.event,starts_at.gte.${new Date(Date.now() - 864e5).toISOString()}`).order("starts_at");
+  let q = db.from("events").select(`${LIST_SELECT},description`).in("status", ["live", "sold_out"]).or(upcomingOr()).order("starts_at");
   if (tenant) q = q.eq("tenant_id", tenant.id);
   const { data } = await q;
   return (data ?? []) as unknown as Listing[];

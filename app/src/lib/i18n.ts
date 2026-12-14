@@ -288,6 +288,11 @@ const D: Record<string, [string, string]> = {
   // discovery (v0.9.1): rail, search shortcuts, past listings
   allRail: ["All", "الكل"], tomorrow: ["Tomorrow", "بكرا"], weekend: ["This weekend", "هالويكند"], under30: ["Under $30", "تحت ٣٠$"],
   whatsOn: ["See what's on", "شوف شو في"],
+  // link-out listings and runs of nights (v0.9.2)
+  ticketsOnline: ["Tickets online", "تذاكر أونلاين"], untilCap: ["Until", "لغاية"], ticketsHead: ["Tickets", "التذاكر"],
+  soldBy: ["Sold by", "البيع عبر"], getTicketsOn: ["Get tickets on", "احجز على"],
+  extNote: ["Listed from the organiser's ticket page. Check the date and price there before you go.", "منشور من صفحة التذاكر عند المنظّم. تأكّد من التاريخ والسعر هونيك قبل ما تروح."],
+  listingGone: ["No longer listed", "ما عاد معروض"],
 };
 
 export const t = (lang: Lang, key: string) => (D[key] ? D[key][lang === "ar" ? 1 : 0] : key);

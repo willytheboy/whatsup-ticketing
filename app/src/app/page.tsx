@@ -8,7 +8,7 @@ import { sbServer, sbUser } from "@/lib/supabase-server";
 import { RAIL, SUPABASE_URL, SUPABASE_ANON_KEY, railKey } from "@/lib/config";
 import { getLang, getCity, getT } from "@/lib/lang-server";
 import { getTenantConfig } from "@/lib/features-server";
-import { LIST_SELECT, inRail, isFeatured, type Listing } from "@/lib/catalogue";
+import { LIST_SELECT, inRail, isFeatured, upcomingOr, type Listing } from "@/lib/catalogue";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,7 @@ export default async function Home({ searchParams }: { searchParams: { c?: strin
   const now = new Date();
   const db = sbServer();
   const { data: tenant } = await db.from("tenants").select("id").eq("slug", TENANT).maybeSingle();
-  let q = db.from("events").select(LIST_SELECT).in("status", ["live", "sold_out"]).or(`kind.neq.event,starts_at.gte.${new Date(now.getTime() - 864e5).toISOString()}`).order("starts_at");
+  let q = db.from("events").select(LIST_SELECT).in("status", ["live", "sold_out"]).or(upcomingOr(now.getTime())).order("starts_at");
   if (tenant) q = q.eq("tenant_id", tenant.id);
   const me = sbUser();
   const [{ data }, { data: tenants }, { data: { user } }] = await Promise.all([q, db.from("tenants").select("slug,name,country,country_ar,live").order("live", { ascending: false }), me.auth.getUser()]);

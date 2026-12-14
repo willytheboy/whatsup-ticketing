@@ -5,10 +5,10 @@ import OfferPicker from "./OfferPicker";
 import ListingActions from "./ListingActions";
 import MapCard from "@/components/MapCard";
 import { sbServer } from "@/lib/supabase-server";
-import { fmtDate, fmtTime, railKey } from "@/lib/config";
+import { fmtDate, fmtTime, fmtRange, isRun, timeTbc, money, railKey } from "@/lib/config";
 import { getLang, getT } from "@/lib/lang-server";
 import { getTenantConfig } from "@/lib/features-server";
-import { LIST_SELECT, fill, meterTone, meterWord, isFeatured, isOver, type Listing } from "@/lib/catalogue";
+import { LIST_SELECT, fill, meterTone, meterWord, isFeatured, isOver, externalUrl, ticketHost, type Listing } from "@/lib/catalogue";
 import BackLink from "@/components/BackLink";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,11 @@ export default async function ListingPage({ params, searchParams }: { params: { 
   const desc = pick(lang, l, "description");
   const over = isOver(l);
   const p = over ? null : fill(l);
-  const when = l.kind === "event" ? `${fmtDate(l.starts_at, lang)}, ${fmtTime(l.starts_at, lang)}` : t(l.kind === "stay" ? "stayLine" : l.kind === "pass" ? "passLine" : "openDaily");
+  // a run of nights shows its dates; a single night its date and time, or only the date while the time is not announced
+  const when = l.kind === "event"
+    ? isRun(l) ? fmtRange(l.starts_at, l.ends_at!, lang) : timeTbc(l.starts_at) ? fmtDate(l.starts_at, lang) : `${fmtDate(l.starts_at, lang)}, ${fmtTime(l.starts_at, lang)}`
+    : t(l.kind === "stay" ? "stayLine" : l.kind === "pass" ? "passLine" : "openDaily");
+  const ext = externalUrl(l);
   const { data: stream } = features.radio && l.venues?.id ? await db.from("v_streams").select("slug,status,title").eq("venue_id", l.venues.id).order("status").limit(1).maybeSingle() : { data: null };
   const lat = l.venues?.lat, lng = l.venues?.lng;
 
@@ -74,6 +78,16 @@ export default async function ListingPage({ params, searchParams }: { params: { 
           <div className="card sand pad stack" role="status">
             <b style={{ fontSize: 15 }}>{t("ended")}</b>
             <Link href="/" className="btn red">{t("whatsOn")}</Link>
+          </div>
+        ) : ext ? (
+          <div className="card pad stack">
+            <h2 style={{ margin: 0 }}>{t("ticketsHead")}</h2>
+            <div className="row between" style={{ gap: 10 }}>
+              <span className="small">{t("soldBy")} <b>{ticketHost(ext)}</b></span>
+              <b className="num">{l.price_from == null ? "" : Number(l.price_from) === 0 ? t("free") : `${t("from")} ${money(Number(l.price_from))}`}</b>
+            </div>
+            <a href={ext} target="_blank" rel="noopener noreferrer" className="btn red">{t("getTicketsOn")} {ticketHost(ext)} ↗</a>
+            <p className="note" style={{ margin: 0 }}>{t("extNote")}</p>
           </div>
         ) : <OfferPicker listing={{ id: l.id, slug: l.slug, title, kind: l.kind, status: l.status, organiser: l.organisers?.name ?? "", organiserWa: (l.organisers as any)?.whatsapp ?? null }} tiers={[...l.tiers].sort((a, b) => a.sort - b.sort)} tables={(l.tables_vip ?? []).filter((x) => !x.reserved_by_order)} deals={l.deals ?? []} addons={features.addons ? (l.addon_options ?? []) : []} preset={searchParams?.tier ? { tier: searchParams.tier, qty: Math.min(20, Math.max(1, Number(searchParams.qty) || 1)), entry: searchParams.entry } : undefined} />}
       </main>

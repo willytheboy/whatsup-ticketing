@@ -60,6 +60,7 @@ export function parseQuery(q: string, now = new Date()): Parsed {
 
 /** Cheapest all-in entry price a buyer can still get; null when the listing only takes table bookings. */
 export function lowestPrice(l: Listing): number | null {
+  if (!l.tiers.length) return l.price_from == null ? null : Number(l.price_from); // link-out listing
   const entries = l.tiers.filter(isAccess);
   const open = (entries.length ? entries : l.tiers).filter((x) => left(x) > 0 || x.kind === "pass");
   if (!open.length) return null;
@@ -73,7 +74,7 @@ const hay = (l: Listing) =>
 export function matches(l: Listing, p: Parsed): boolean {
   // days: an event on one of the days; venues and stays are open, a season pass is not a "tonight" answer
   if (p.days && (l.kind === "pass" || (l.kind === "event" && !p.days.has(beirutDay(l.starts_at))))) return false;
-  if (p.free && !l.tiers.some((x) => isAccess(x) && Number(x.face_price) === 0)) return false;
+  if (p.free && !(l.tiers.some((x) => isAccess(x) && Number(x.face_price) === 0) || (!l.tiers.length && l.price_from != null && Number(l.price_from) === 0))) return false;
   if (p.maxPrice !== null) { const lp = lowestPrice(l); if (lp === null || lp > p.maxPrice) return false; }
   if (!p.words.length) return true;
   const h = hay(l);
